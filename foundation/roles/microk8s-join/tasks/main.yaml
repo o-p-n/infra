@@ -1,7 +1,10 @@
 ---
 - name: Determine primary node
   ansible.builtin.set_fact:
-    microk8s_primary: "{{ ansible_play_hosts[0] }}"
+    # Prefer the first play host when not batching (single-batch runs);
+    # under serial batching `ansible_play_hosts` is batch-local, so fall
+    # back to the full inventory host list to keep a stable primary.
+    microk8s_primary: "{{ (ansible_play_hosts | length > 1) | ternary(ansible_play_hosts[0], ansible_play_hosts_all[0]) }}"
   tags: microk8s-join
 
 - name: Wait for nodes to be ready
