@@ -2,6 +2,10 @@
 - name: Deploy microk8s
   hosts: public
   gather_facts: false
+  # Engage one-host-at-a-time batching only when the upgrade tag is
+  # selected; `all` (the default run) keeps every host in a single batch
+  # so cluster-wide roles (config, join) see the full play host list.
+  serial: "{{ [1] if 'microk8s-upgrade' in (ansible_run_tags | difference(['all'])) else omit }}"
   pre_tasks:
     - name: Populate known_hosts on control node
       delegate_to: localhost
@@ -12,6 +16,7 @@
     - name: Gather facts from hosts
       ansible.builtin.gather_facts:
   roles:
+    - role: microk8s-upgrade
     - role: microk8s-install
     - role: microk8s-config
     - role: microk8s-join

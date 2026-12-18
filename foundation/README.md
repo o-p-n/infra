@@ -53,6 +53,9 @@ The playbooks, inventories, and group variables are named for their respective e
 - **inventory**
   - `local` — the local machine
   - `public` — the remote hosts by name
+- **playbooks**
+  - `local` — set up the local KinD cluster
+  - `public` — install, configure, and upgrade MicroK8s on the remote hosts
 
 ### Running Playbooks
 
@@ -73,6 +76,30 @@ Run with extra variables:
 ```bash
 ./run.sh playbook local -e kind_node_count=2
 ```
+
+### Upgrading MicroK8s
+
+The `public` playbook upgrades an existing MicroK8s installation in place
+when the `microk8s-upgrade` tag is selected. For each node it checks
+whether MicroK8s is installed, drains the node, runs `sudo snap refresh
+microk8s ...`, and then uncordons the node. Nodes are upgraded strictly
+one at a time so the cluster keeps quorum. Nodes without MicroK8s skip
+the upgrade and are installed normally.
+
+Selecting the `microk8s-upgrade` tag engages `serial: 1` batching (one
+host per play batch); every other invocation runs all hosts in a single
+batch so cluster-wide roles (`microk8s-config`, `microk8s-join`) see the
+full host list.
+
+Point the `microk8s_version` variable at the target channel (which drives
+`kubernetes_version_short`) and run:
+
+```bash
+./run.sh playbook public --tags microk8s-upgrade -e kubernetes_minor=36
+```
+
+The upgrade is idempotent-ish per host: hosts that already run the target
+revision are simply drained and uncordoned without a snap change.
 
 ### Running Ad-Hoc Commands
 
