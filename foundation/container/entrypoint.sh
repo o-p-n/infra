@@ -10,7 +10,7 @@ case "${CMD}" in
     PLAYBOOK="$1"
     shift
     case "${PLAYBOOK}" in
-      "local"|"public")
+      "local-main"|"public-main")
         ansible-playbook playbooks/${PLAYBOOK}.yaml "$@"
         ;;
       *)

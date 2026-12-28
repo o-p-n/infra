@@ -36,7 +36,7 @@ Build or update the Ansible container then run the playbook for the desired envi
 
 ```bash
 cd foundation/container && make build
-./run.sh playbook local
+./run.sh playbook local-main
 ```
 
 ## USING
@@ -53,33 +53,33 @@ The playbooks, inventories, and group variables are named for their respective e
 - **inventory**
   - `local` — the local machine
   - `public` — the remote hosts by name
-- **playbooks**
-  - `local` — set up the local KinD cluster
-  - `public` — install, configure, and upgrade MicroK8s on the remote hosts
+- **playbooks** — named `{environment}-{stage}.yaml`
+  - `local-main` — set up the local KinD cluster
+  - `public-main` — install, configure, and join MicroK8s on the remote hosts
 
 ### Running Playbooks
 
-Apply the default playbook for a given environment (`local` or `public`):
+Apply the playbook for a given environment and stage:
 
 ```bash
-./run.sh playbook local
+./run.sh playbook local-main
 ```
 
 Apply a specific tag or skip certain tasks
 
 ```bash
-./run.sh playbook public --tags microk8s-install
-./run.sh playbook public --skip-tags microk8s-join
+./run.sh playbook public-main --tags microk8s-install
+./run.sh playbook public-main --skip-tags microk8s-join
 ```
 Run with extra variables:
 
 ```bash
-./run.sh playbook local -e kind_node_count=2
+./run.sh playbook local-main -e kind_node_count=2
 ```
 
 ### Upgrading MicroK8s
 
-The `public` playbook upgrades an existing MicroK8s installation in place
+The `public-main` playbook upgrades an existing MicroK8s installation in place
 when the `microk8s-upgrade` tag is selected. For each node it checks
 whether MicroK8s is installed, drains the node, runs `sudo snap refresh
 microk8s ...`, and then uncordons the node. Nodes are upgraded strictly
@@ -95,7 +95,7 @@ Point the `microk8s_version` variable at the target channel (which drives
 `kubernetes_version_short`) and run:
 
 ```bash
-./run.sh playbook public --tags microk8s-upgrade -e kubernetes_minor=36
+./run.sh playbook public-main --tags microk8s-upgrade -e kubernetes_minor=36
 ```
 
 The upgrade is idempotent-ish per host: hosts that already run the target
