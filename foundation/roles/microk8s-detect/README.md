@@ -12,11 +12,8 @@ decide what to do. Included at the start of the `public-upgrade` and
 | `microk8s_installed_channel` | The snap's tracking channel (e.g., `1.34/stable`), empty when not installed |
 | `microk8s_outdated` | Installed and tracking a channel different from `microk8s_version` |
 
-## Variables
-
-| Variable | Description |
-|---|---|
-| `microk8s_version` | Target snap channel to compare against |
+`microk8s_version` (the target snap channel) is expected to be provided
+by group variables.
 
 The installed channel is read from `snap info` (the `tracking:` line)
 because `snap list` can report the tracking channel as `latest/stable`

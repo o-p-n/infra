@@ -1,4 +1,0 @@
----
-# Default target snap channel; overridden by group_vars for the public
-# environment (derived from kubernetes_version_short).
-microk8s_version: 1.34/stable
