@@ -24,7 +24,7 @@ Set by the `microk8s-detect` role:
 |---|---|
 | `microk8s_installed` | Whether the `microk8s` snap is installed |
 | `microk8s_installed_channel` | The snap's tracking channel |
-| `microk8s_outdated` | Installed and on a channel different from `microk8s_version` |
+| `microk8s_outdated` | Installed and on a channel different from `microk8s_version` (any mismatch, including hosts on a newer channel) |
 
 ## Variables
 

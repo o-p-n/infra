@@ -27,6 +27,8 @@
          else (microk8s_snap_list.stdout_lines[1].split()[3] if microk8s_snap_list.rc == 0 else '') }}
 
 - name: Determine whether microk8s is outdated
+  # Any channel mismatch (newer or older) triggers a refresh to the
+  # target channel; the target is authoritative, including downgrades.
   ansible.builtin.set_fact:
     microk8s_outdated: "{{ microk8s_installed and microk8s_installed_channel != microk8s_version }}"
 

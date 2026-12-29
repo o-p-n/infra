@@ -4,7 +4,7 @@
 # version is reconciled by the upgrade stage instead.
 
 - name: Install microk8s
-  when: not microk8s_installed
+  when: not (microk8s_installed | default(false))
   become: true
   check_mode: true
   register: microk8s_state
@@ -16,7 +16,7 @@
   tags: microk8s-install
 
 - name: Install snapd
-  when: not microk8s_installed
+  when: not (microk8s_installed | default(false))
   become: true
   ansible.builtin.package:
     name: snapd
@@ -24,7 +24,7 @@
   tags: microk8s-install
 
 - name: Install microk8s
-  when: not microk8s_installed
+  when: not (microk8s_installed | default(false))
   become: true
   community.general.snap:
     name:
