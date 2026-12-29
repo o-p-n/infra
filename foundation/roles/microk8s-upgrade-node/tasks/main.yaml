@@ -8,7 +8,8 @@
 # only acts when both are true.
 
 - name: Upgrade outdated microk8s
-  when: microk8s_installed and microk8s_outdated
+  when: microk8s_installed | default(false) and microk8s_outdated | default(false)
+  tags: microk8s-upgrade
   block:
     - name: Report installed microk8s version
       ansible.builtin.debug:
@@ -45,3 +46,23 @@
         cmd: microk8s kubectl uncordon {{ inventory_hostname }}
       register: microk8s_uncordon
       changed_when: "'uncordoned' in microk8s_uncordon.stdout"
+
+  rescue:
+    # A failed upgrade can leave the node drained and cordoned (e.g.,
+    # the snap refresh fails after a successful drain). Uncordon so the
+    # node rejoins the workload pool; the original failure is re-raised
+    # after cleanup so the stage still fails.
+    - name: Uncordon node after failed upgrade
+      become: true
+      ansible.builtin.command:
+        cmd: microk8s kubectl uncordon {{ inventory_hostname }}
+      register: microk8s_rescue_uncordon
+      changed_when: "'uncordoned' in microk8s_rescue_uncordon.stdout"
+      failed_when: false
+
+    - name: Fail with the original upgrade error
+      ansible.builtin.fail:
+        msg: >-
+          Upgrade of {{ inventory_hostname }} failed
+          ({{ ansible_failed_task.name }}: {{ ansible_failed_result.msg | default('unknown error') }});
+          node uncordoned where possible.

@@ -8,6 +8,7 @@
   register: microk8s_snap_list
   changed_when: false
   failed_when: false
+  tags: microk8s-detect
 
 - name: Read installed microk8s tracking channel
   # `snap list` may report the tracking channel as `latest/stable`;
@@ -17,20 +18,30 @@
   changed_when: false
   failed_when: false
   when: microk8s_snap_list.rc == 0
+  tags: microk8s-detect
 
 - name: Set microk8s state facts
   ansible.builtin.set_fact:
     microk8s_installed: "{{ microk8s_snap_list.rc == 0 }}"
+    # Prefer the `snap info` tracking channel; fall back to the
+    # `snap list` tracking column, then to empty, so unexpected snap
+    # output degrades gracefully instead of failing the play.
     microk8s_installed_channel: >-
-      {{ (microk8s_snap_info.stdout | regex_search('tracking:\s+(\S+)', '\1') | first)
-         if (microk8s_snap_list.rc == 0 and microk8s_snap_info.rc == 0)
-         else (microk8s_snap_list.stdout_lines[1].split()[3] if microk8s_snap_list.rc == 0 else '') }}
+      {{ (microk8s_snap_info.stdout | regex_search('tracking:\s+(\S+)', '\1') | default([], true) | first)
+         if (microk8s_snap_list.rc == 0 and microk8s_snap_info.rc == 0
+             and (microk8s_snap_info.stdout | regex_search('tracking:\s+(\S+)') is not none))
+         else (microk8s_snap_list.stdout_lines[1].split()[3]
+               if (microk8s_snap_list.rc == 0 and microk8s_snap_list.stdout_lines | length > 1
+                   and microk8s_snap_list.stdout_lines[1].split() | length > 3)
+               else '') }}
+  tags: microk8s-detect
 
 - name: Determine whether microk8s is outdated
   # Any channel mismatch (newer or older) triggers a refresh to the
   # target channel; the target is authoritative, including downgrades.
   ansible.builtin.set_fact:
     microk8s_outdated: "{{ microk8s_installed and microk8s_installed_channel != microk8s_version }}"
+  tags: microk8s-detect
 
 - name: Report microk8s state
   ansible.builtin.debug:
@@ -40,3 +51,4 @@
          ~ (' - outdated, target ' ~ microk8s_version if microk8s_outdated else ' - current')
          if microk8s_installed
          else 'not installed' }}
+  tags: microk8s-detect
