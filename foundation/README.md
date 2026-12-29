@@ -81,9 +81,9 @@ Run with extra variables:
 ### Running the Full Cluster Set
 
 The `cluster` command runs an environment's stages in order (`upgrade`,
-then `main`) as a single run, so a failed upgrade aborts before any
-installation or join work begins. Stages without a playbook file are
-skipped (`local` has no upgrade stage).
+then `main`), each playbook as its own run. A failing stage aborts the
+remaining stages. Stages without a playbook file are skipped (`local`
+has no upgrade stage).
 
 ```bash
 ./run.sh cluster public

@@ -7,9 +7,9 @@ shift
 
 case "${CMD}" in
   "cluster")
-    # Run the environment's stages in order (upgrade, then main) as a
-    # single playbook stream so facts and failure handling carry across
-    # stages. Stages without a playbook file are skipped.
+    # Run the environment's stages in order (upgrade, then main), each
+    # playbook in its own ansible-playbook run; a failing stage aborts
+    # the remaining stages. Stages without a playbook file are skipped.
     ENVIRONMENT="$1"
     shift
     case "${ENVIRONMENT}" in
@@ -32,14 +32,10 @@ case "${CMD}" in
       echo "cluster: no playbooks found for environment '${ENVIRONMENT}'" >&2
       exit 1
     fi
-    {
-      for PLAYBOOK in "${STAGE_PLAYBOOKS[@]}"; do
-        # strip each stage file's leading document separator; plays are
-        # list items of a single YAML document
-        sed -e '/^---$/d' "${PLAYBOOK}"
-        echo
-      done
-    } | ansible-playbook -i inventory /dev/stdin "$@"
+    for PLAYBOOK in "${STAGE_PLAYBOOKS[@]}"; do
+      echo "cluster: running ${PLAYBOOK}"
+      ansible-playbook "${PLAYBOOK}" "$@" || exit $?
+    done
     ;;
   "playbook")
     PLAYBOOK="$1"
