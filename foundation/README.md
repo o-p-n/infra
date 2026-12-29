@@ -55,6 +55,7 @@ The playbooks, inventories, and group variables are named for their respective e
   - `public` — the remote hosts by name
 - **playbooks** — named `{environment}-{stage}.yaml`
   - `local-main` — set up the local KinD cluster
+  - `public-upgrade` — upgrade outdated MicroK8s installations, one node at a time
   - `public-main` — install, configure, and join MicroK8s on the remote hosts
 
 ### Running Playbooks
@@ -77,29 +78,48 @@ Run with extra variables:
 ./run.sh playbook local-main -e kind_node_count=2
 ```
 
-### Upgrading MicroK8s
+### Running the Full Cluster Set
 
-The `public-main` playbook upgrades an existing MicroK8s installation in place
-when the `microk8s-upgrade` tag is selected. For each node it checks
-whether MicroK8s is installed, drains the node, runs `sudo snap refresh
-microk8s ...`, and then uncordons the node. Nodes are upgraded strictly
-one at a time so the cluster keeps quorum. Nodes without MicroK8s skip
-the upgrade and are installed normally.
-
-Selecting the `microk8s-upgrade` tag engages `serial: 1` batching (one
-host per play batch); every other invocation runs all hosts in a single
-batch so cluster-wide roles (`microk8s-config`, `microk8s-join`) see the
-full host list.
-
-Point the `microk8s_version` variable at the target channel (which drives
-`kubernetes_version_short`) and run:
+The `cluster` command runs an environment's stages in order (`upgrade`,
+then `main`) as a single run, so a failed upgrade aborts before any
+installation or join work begins. Stages without a playbook file are
+skipped (`local` has no upgrade stage).
 
 ```bash
-./run.sh playbook public-main --tags microk8s-upgrade -e kubernetes_minor=36
+./run.sh cluster public
+./run.sh cluster local
 ```
 
-The upgrade is idempotent-ish per host: hosts that already run the target
-revision are simply drained and uncordoned without a snap change.
+Extra `ansible-playbook` arguments pass through:
+
+```bash
+./run.sh cluster public -e kubernetes_minor=36
+```
+
+### Upgrading MicroK8s
+
+Upgrading is automatic: `./run.sh cluster public` runs the
+`public-upgrade` stage first, which detects each node's installed
+MicroK8s channel and upgrades only the outdated nodes — drain, `snap
+refresh microk8s`, wait for ready, uncordon — strictly one node at a
+time so the cluster keeps quorum. Nodes missing MicroK8s or already on
+the target channel are skipped; the `public-main` stage that follows
+installs missing nodes and reconciles configuration and cluster
+membership across the full host list.
+
+The target channel is derived from `kubernetes_version_short` (see
+`microk8s_version` in the `public` variables below). To upgrade toward
+a new minor version:
+
+```bash
+./run.sh cluster public -e kubernetes_minor=36
+```
+
+To upgrade only, without the install/config/join stage:
+
+```bash
+./run.sh playbook public-upgrade
+```
 
 ### Running Ad-Hoc Commands
 
