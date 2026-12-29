@@ -1,26 +1,18 @@
 ---
 # Upgrade an existing MicroK8s snap installation, one node at a time.
 #
-# The `public` playbook engages `serial: 1` only when the
-# `microk8s-upgrade` tag is selected, so each play batch contains a
-# single host and the cluster never loses quorum. Tasks here are
-# per-host (no `run_once`) because each batch is exactly one host.
+# Included from the `public-upgrade.yaml` play, which runs with
+# `serial: 1` so each play batch contains a single host and the cluster
+# never loses quorum. The `microk8s-detect` role (included first by the
+# play) sets `microk8s_installed` and `microk8s_outdated`; this role
+# only acts when both are true.
 
-- name: Detect existing microk8s installation
-  become: true
-  ansible.builtin.command: snap list microk8s
-  register: microk8s_installed_check
-  changed_when: false
-  failed_when: false
-  tags: microk8s-upgrade
-
-- name: Upgrade installed microk8s
-  when: microk8s_installed_check.rc == 0
-  tags: microk8s-upgrade
+- name: Upgrade outdated microk8s
+  when: microk8s_installed and microk8s_outdated
   block:
     - name: Report installed microk8s version
       ansible.builtin.debug:
-        msg: "microk8s is installed on {{ inventory_hostname }}; upgrading"
+        msg: "{{ inventory_hostname }} is on {{ microk8s_installed_channel }}; upgrading to {{ microk8s_version }}"
 
     - name: Drain node
       become: true
@@ -38,7 +30,7 @@
     - name: Refresh microk8s snap
       become: true
       ansible.builtin.command:
-        cmd: "sudo snap refresh microk8s --channel={{ microk8s_version }}"
+        cmd: "snap refresh microk8s --channel={{ microk8s_version }}"
       register: microk8s_refresh
       changed_when: "'has refreshed' in microk8s_refresh.stdout"
 
