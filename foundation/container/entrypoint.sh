@@ -7,9 +7,6 @@ shift
 
 case "${CMD}" in
   "cluster")
-    # Run the environment's stages in order (upgrade, then main), each
-    # playbook in its own ansible-playbook run; a failing stage aborts
-    # the remaining stages. Stages without a playbook file are skipped.
     ENVIRONMENT="$1"
     shift
     case "${ENVIRONMENT}" in
@@ -25,7 +22,7 @@ case "${CMD}" in
       if [[ -f "${PLAYBOOK}" ]]; then
         STAGE_PLAYBOOKS+=("${PLAYBOOK}")
       else
-        echo "cluster: skipping ${ENVIRONMENT}-${STAGE} (no ${PLAYBOOK})"
+        echo "cluster: skipping ${ENVIRONMENT}-${STAGE} (no playbook)"
       fi
     done
     if [[ ${#STAGE_PLAYBOOKS[@]} -eq 0 ]]; then
