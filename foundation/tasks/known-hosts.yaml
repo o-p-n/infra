@@ -1,0 +1,18 @@
+---
+# Populate the control node's known_hosts with the target host's SSH
+# key so subsequent connections do not prompt.
+#
+# Included from the public playbooks' pre_tasks: the keyscan must run
+# before the first SSH connection (gather_facts), so it cannot live in
+# a role (roles run after pre_tasks). The `known-hosts` tag must
+# appear on BOTH the include statement in each playbook and this task:
+# tag filtering evaluates the include's tags first, then filters the
+# included tasks by their own tags.
+
+- name: Populate known_hosts on control node
+  delegate_to: localhost
+  ansible.builtin.shell: |
+    ssh-keyscan "{{ inventory_hostname }}" >> ~/.ssh/known_hosts
+  changed_when: false
+  failed_when: false
+  tags: known-hosts
