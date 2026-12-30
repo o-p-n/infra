@@ -1,6 +1,8 @@
 # Global variables applied to all hosts
 
 # Kubernetes version configuration
+# Defaults target an upgrade destination; override to match the installed
+# cluster when running installation/upgrade playbooks.
 kubernetes_major: "1"
 kubernetes_minor: "36"
 kubernetes_patch: "4"

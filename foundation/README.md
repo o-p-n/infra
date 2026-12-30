@@ -36,7 +36,7 @@ Build or update the Ansible container then run the playbook for the desired envi
 
 ```bash
 cd foundation/container && make build
-./run.sh playbook local
+./run.sh playbook local-main
 ```
 
 ## USING
@@ -53,25 +53,72 @@ The playbooks, inventories, and group variables are named for their respective e
 - **inventory**
   - `local` — the local machine
   - `public` — the remote hosts by name
+- **playbooks** — named `{environment}-{stage}.yaml`
+  - `local-main` — set up the local KinD cluster
+  - `public-upgrade` — upgrade outdated MicroK8s installations, one node at a time
+  - `public-main` — install, configure, and join MicroK8s on the remote hosts
 
 ### Running Playbooks
 
-Apply the default playbook for a given environment (`local` or `public`):
+Apply the playbook for a given environment and stage:
 
 ```bash
-./run.sh playbook local
+./run.sh playbook local-main
 ```
 
 Apply a specific tag or skip certain tasks
 
 ```bash
-./run.sh playbook public --tags microk8s-install
-./run.sh playbook public --skip-tags microk8s-join
+./run.sh playbook public-main --tags microk8s-install
+./run.sh playbook public-main --skip-tags microk8s-join
 ```
 Run with extra variables:
 
 ```bash
-./run.sh playbook local -e kind_node_count=2
+./run.sh playbook local-main -e kind_node_count=2
+```
+
+### Running the Full Cluster Set
+
+The `cluster` command runs an environment's stages in order (`upgrade`,
+then `main`), each playbook as its own run. A failing stage aborts the
+remaining stages. Stages without a playbook file are skipped (`local`
+has no upgrade stage).
+
+```bash
+./run.sh cluster public
+./run.sh cluster local
+```
+
+Extra `ansible-playbook` arguments pass through:
+
+```bash
+./run.sh cluster public -e kubernetes_minor=36
+```
+
+### Upgrading MicroK8s
+
+Upgrading is automatic: `./run.sh cluster public` runs the
+`public-upgrade` stage first, which detects each node's installed
+MicroK8s channel and upgrades only the outdated nodes — drain, `snap
+refresh microk8s`, wait for ready, uncordon — strictly one node at a
+time so the cluster keeps quorum. Nodes missing MicroK8s or already on
+the target channel are skipped; the `public-main` stage that follows
+installs missing nodes and reconciles configuration and cluster
+membership across the full host list.
+
+The target channel is derived from `kubernetes_version_short` (see
+`microk8s_version` in the `public` variables below). To upgrade toward
+a new minor version:
+
+```bash
+./run.sh cluster public -e kubernetes_minor=36
+```
+
+To upgrade only, without the install/config/join stage:
+
+```bash
+./run.sh playbook public-upgrade
 ```
 
 ### Running Ad-Hoc Commands

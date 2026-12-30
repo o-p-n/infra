@@ -6,11 +6,39 @@ CMD="$1"
 shift
 
 case "${CMD}" in
+  "cluster")
+    ENVIRONMENT="$1"
+    shift
+    case "${ENVIRONMENT}" in
+      "local"|"public") ;;
+      *)
+        echo "usage: cluster <local|public> [ansible-playbook args]" >&2
+        exit 1
+        ;;
+    esac
+    STAGE_PLAYBOOKS=()
+    for STAGE in upgrade main; do
+      PLAYBOOK="playbooks/${ENVIRONMENT}-${STAGE}.yaml"
+      if [[ -f "${PLAYBOOK}" ]]; then
+        STAGE_PLAYBOOKS+=("${PLAYBOOK}")
+      else
+        echo "cluster: skipping ${ENVIRONMENT}-${STAGE} (no playbook)"
+      fi
+    done
+    if [[ ${#STAGE_PLAYBOOKS[@]} -eq 0 ]]; then
+      echo "cluster: no playbooks found for environment '${ENVIRONMENT}'" >&2
+      exit 1
+    fi
+    for PLAYBOOK in "${STAGE_PLAYBOOKS[@]}"; do
+      echo "cluster: running ${PLAYBOOK}"
+      ansible-playbook "${PLAYBOOK}" "$@" || exit $?
+    done
+    ;;
   "playbook")
     PLAYBOOK="$1"
     shift
     case "${PLAYBOOK}" in
-      "local"|"public")
+      "local-main"|"public-main"|"public-upgrade")
         ansible-playbook playbooks/${PLAYBOOK}.yaml "$@"
         ;;
       *)
